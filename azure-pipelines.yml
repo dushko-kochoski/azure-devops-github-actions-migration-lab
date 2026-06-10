@@ -1,0 +1,46 @@
+# Azure DevOps CI example for the migration lab.
+# This pipeline installs dependencies, checks syntax, runs tests, and builds the tiny Node.js app.
+
+trigger:
+  branches:
+    include:
+      - main
+
+# pool selects the hosted build agent image used by Azure DevOps.
+pool:
+  vmImage: 'ubuntu-latest'
+
+stages:
+  # Stage 1: Continuous integration validation for each change on main.
+  - stage: ContinuousIntegration
+    displayName: 'Continuous Integration'
+    jobs:
+      # Job: Run all Node.js validation steps on one Linux agent.
+      - job: BuildAndTest
+        displayName: 'Build and test Node.js app'
+        steps:
+          # Step: Check out this repository so the agent can access the source code.
+          - checkout: self
+            displayName: 'Checkout repository'
+
+          # Step: Install the Node.js version expected by the project.
+          - task: NodeTool@0
+            displayName: 'Use Node.js 20'
+            inputs:
+              versionSpec: '20.x'
+
+          # Step: Install dependencies from package-lock.json for repeatable CI builds.
+          - script: npm ci
+            displayName: 'Install dependencies'
+
+          # Step: Run the lint script before tests so syntax issues fail fast.
+          - script: npm run lint
+            displayName: 'Run lint'
+
+          # Step: Run the automated test suite.
+          - script: npm test
+            displayName: 'Run tests'
+
+          # Step: Run the build script to produce the sample build artifact.
+          - script: npm run build
+            displayName: 'Run build'
